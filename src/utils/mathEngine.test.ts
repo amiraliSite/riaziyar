@@ -9,6 +9,7 @@ import {
   computeTangentLine,
   factorizePositiveInt,
   simplifyRadical,
+  solveQuadraticEq,
   toPersianDigits,
 } from './mathEngine';
 
@@ -124,4 +125,33 @@ test('computeQuizStats calculates overall and per-topic mastery accurately', () 
   assert.equal(stats.accuracy, 50);
   assert.equal(stats.byTopic.identities.accuracy, 50);
   assert.equal(stats.byTopic.integrals.answered, 0);
+});
+
+test('solveQuadraticEq handles two real roots, double root, complex roots, and linear fallback', () => {
+  const two = solveQuadraticEq(1, -3, -4);
+  assert.equal(two.status, 'two_real');
+  assert.equal(two.discriminant, 25);
+  assert.deepEqual(two.roots, [-1, 4]);
+  assert.equal(two.sumOfRoots, 3);
+  assert.equal(two.productOfRoots, -4);
+  assert.ok(two.factoredLatex?.includes('(x + 1)(x - 4) = 0'));
+  assert.ok(two.steps.length >= 4);
+  assert.ok(two.plainText.includes('x1 = -1'));
+
+  const one = solveQuadraticEq(1, -4, 4);
+  assert.equal(one.status, 'one_real');
+  assert.equal(one.discriminant, 0);
+  assert.deepEqual(one.roots, [2]);
+  assert.ok(one.factoredLatex?.includes('^2 = 0'));
+
+  const none = solveQuadraticEq(1, 2, 5);
+  assert.equal(none.status, 'no_real');
+  assert.equal(none.discriminant, -16);
+  assert.equal(none.roots.length, 0);
+  assert.equal(none.complexReal, -1);
+  assert.equal(none.complexImag, 2);
+
+  const lin = solveQuadraticEq(0, 2, -6);
+  assert.equal(lin.status, 'linear');
+  assert.deepEqual(lin.roots, [3]);
 });

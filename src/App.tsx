@@ -336,7 +336,7 @@ export default function App() {
                           onClick={() => openTopic(topic.id)}
                           className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-sky-700 hover:text-sky-900 cursor-pointer"
                         >
-                          درسنامه و آزمایشگاه
+                          {topic.id === 'equations' ? 'حل‌کننده درجه دوم و درسنامه' : 'درسنامه و آزمایشگاه'}
                           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                         <button

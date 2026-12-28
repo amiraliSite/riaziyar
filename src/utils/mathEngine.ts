@@ -328,7 +328,20 @@ export interface QuadraticSolution {
   equationLatex: string;
   vertexX: number;
   vertexY: number;
+  sumOfRoots?: number;
+  productOfRoots?: number;
+  factoredLatex?: string;
+  complexReal?: number;
+  complexImag?: number;
+  steps: Array<{ text: string; latex?: string }>;
+  plainText: string;
   message: string;
+}
+
+function fmtSignedFactor(r: number): string {
+  const absStr = formatAsciiNum(Math.abs(r), 2);
+  if (Math.abs(r) < 1e-9) return 'x';
+  return r > 0 ? `(x - ${absStr})` : `(x + ${absStr})`;
 }
 
 export function solveQuadraticEq(a: number, b: number, c: number): QuadraticSolution {
@@ -337,30 +350,88 @@ export function solveQuadraticEq(a: number, b: number, c: number): QuadraticSolu
   const bCoeff = Math.abs(bAbs - 1) < 1e-9 ? '' : formatAsciiNum(bAbs, 2);
   const bPart = b === 0 ? '' : b > 0 ? `+ ${bCoeff}x` : `- ${bCoeff}x`;
   const cPart = c === 0 ? '' : c > 0 ? `+ ${formatAsciiNum(c, 2)}` : `- ${formatAsciiNum(Math.abs(c), 2)}`;
-  const equationLatex = `${aCoeff}x^2 ${bPart} ${cPart} = 0`.replace(/\s+/g, ' ').trim();
+  const rawEq = `${Math.abs(a) < 1e-9 ? '' : `${aCoeff}x^2`} ${bPart} ${cPart}`.replace(/\s+/g, ' ').trim();
+  const cleanEq = rawEq.startsWith('+ ') ? rawEq.slice(2) : rawEq || '0';
+  const equationLatex = `${cleanEq} = 0`;
+
+  const aStr = formatAsciiNum(a, 2);
+  const bStr = formatAsciiNum(b, 2);
+  const cStr = formatAsciiNum(c, 2);
 
   if (Math.abs(a) < 1e-9) {
     const lin = solveLinearEq(b, c, 0);
+    const roots = typeof lin.solution === 'number' ? [lin.solution] : [];
+    const steps: Array<{ text: string; latex?: string }> = [
+      { text: 'چون ضریب x² برابر صفر است، معادله به یک معادله خطی تبدیل می‌شود.', latex: equationLatex },
+    ];
+    if (roots.length === 1) {
+      steps.push({ text: 'با انتقال عدد ثابت و تقسیم بر ضریب x:', latex: `x = ${formatAsciiNum(roots[0], 3)}` });
+    }
+    const plainText = `معادله: ${equationLatex}\nبا صفر شدن a معادله خطی است.\n${roots.length === 1 ? `جواب: x = ${formatAsciiNum(roots[0], 3)}` : lin.message}`;
     return {
       discriminant: 0,
       status: 'linear',
-      roots: typeof lin.solution === 'number' ? [lin.solution] : [],
+      roots,
       equationLatex,
       vertexX: 0,
       vertexY: c,
+      steps,
+      plainText,
       message: 'با صفر شدن ضریب x²، معادله به درجه اول تبدیل شد.',
     };
   }
 
-  const delta = b * b - 4 * a * c;
+  const b2 = b * b;
+  const fourAC = 4 * a * c;
+  const delta = b2 - fourAC;
   const vertexX = -b / (2 * a);
   const vertexY = a * vertexX * vertexX + b * vertexX + c;
+  const sumOfRoots = -b / a;
+  const productOfRoots = c / a;
+  const twoA = 2 * a;
+
+  const steps: Array<{ text: string; latex?: string }> = [
+    {
+      text: 'ضرایب معادله استاندارد را مشخص می‌کنیم:',
+      latex: `a = ${aStr}, \\quad b = ${bStr}, \\quad c = ${cStr}`,
+    },
+    {
+      text: 'مقدار مبین (دلتا) را با فرمول آن محاسبه می‌کنیم:',
+      latex: `\\Delta = b^2 - 4ac = (${bStr})^2 - 4(${aStr})(${cStr}) = ${formatAsciiNum(b2, 2)} - (${formatAsciiNum(fourAC, 2)}) = ${formatAsciiNum(delta, 2)}`,
+    },
+  ];
+
+  const aPrefix = Math.abs(a - 1) < 1e-9 ? '' : Math.abs(a + 1) < 1e-9 ? '-' : aStr;
 
   if (delta > 1e-9) {
     const sq = Math.sqrt(delta);
-    const r1 = (-b - sq) / (2 * a);
-    const r2 = (-b + sq) / (2 * a);
+    const r1 = (-b - sq) / twoA;
+    const r2 = (-b + sq) / twoA;
     const sorted = [r1, r2].sort((p, q) => p - q);
+    const factoredLatex = `${aPrefix}${fmtSignedFactor(sorted[0])}${fmtSignedFactor(sorted[1])} = 0`;
+    steps.push(
+      {
+        text: 'چون دلتا مثبت است (\u2066Δ > 0\u2069)، معادله دو ریشه حقیقی متمایز دارد. در فرمول کلی جایگذاری می‌کنیم:',
+        latex: `x = \\frac{-b \\pm \\sqrt{\\Delta}}{2a} = \\frac{-(${bStr}) \\pm \\sqrt{${formatAsciiNum(delta, 2)}}}{${formatAsciiNum(twoA, 2)}} = \\frac{${formatAsciiNum(-b, 2)} \\pm ${formatAsciiNum(sq, 3)}}{${formatAsciiNum(twoA, 2)}}`,
+      },
+      {
+        text: 'دو ریشه نهایی معادله به‌صورت زیر به دست می‌آیند:',
+        latex: `x_1 = ${formatAsciiNum(sorted[0], 3)}, \\qquad x_2 = ${formatAsciiNum(sorted[1], 3)}`,
+      },
+      {
+        text: 'شکل تجزیه‌شده معادله:',
+        latex: factoredLatex,
+      },
+    );
+    const plainText = [
+      `حل معادله درجه دوم: ${equationLatex}`,
+      `ضرایب: a=${aStr}, b=${bStr}, c=${cStr}`,
+      `دلتا: Δ = (${bStr})² - 4(${aStr})(${cStr}) = ${formatAsciiNum(delta, 2)}`,
+      `ریشه‌ها: x1 = ${formatAsciiNum(sorted[0], 3)} , x2 = ${formatAsciiNum(sorted[1], 3)}`,
+      `مجموع ریشه‌ها (S): ${formatAsciiNum(sumOfRoots, 3)} | حاصل‌ضرب ریشه‌ها (P): ${formatAsciiNum(productOfRoots, 3)}`,
+      `رأس سهمی: (${formatAsciiNum(vertexX, 2)}, ${formatAsciiNum(vertexY, 2)})`,
+    ].join('\n');
+
     return {
       discriminant: delta,
       status: 'two_real',
@@ -368,11 +439,35 @@ export function solveQuadraticEq(a: number, b: number, c: number): QuadraticSolu
       equationLatex,
       vertexX,
       vertexY,
+      sumOfRoots,
+      productOfRoots,
+      factoredLatex,
+      steps,
+      plainText,
       message: 'دلتا مثبت است؛ معادله دو ریشه حقیقی متمایز دارد.',
     };
   }
 
   if (Math.abs(delta) <= 1e-9) {
+    const factoredLatex = `${aPrefix}${fmtSignedFactor(vertexX)}^2 = 0`;
+    steps.push(
+      {
+        text: 'چون دلتا برابر صفر است (\u2066Δ = 0\u2069)، معادله یک ریشه مضاعف دارد:',
+        latex: `x = \\frac{-b}{2a} = \\frac{-(${bStr})}{${formatAsciiNum(twoA, 2)}} = ${formatAsciiNum(vertexX, 3)}`,
+      },
+      {
+        text: 'شکل تجزیه‌شده (مربع کامل):',
+        latex: factoredLatex,
+      },
+    );
+    const plainText = [
+      `حل معادله درجه دوم: ${equationLatex}`,
+      `ضرایب: a=${aStr}, b=${bStr}, c=${cStr}`,
+      `دلتا: Δ = 0 (ریشه مضاعف)`,
+      `جواب: x = ${formatAsciiNum(vertexX, 3)}`,
+      `رأس سهمی: (${formatAsciiNum(vertexX, 2)}, ${formatAsciiNum(vertexY, 2)})`,
+    ].join('\n');
+
     return {
       discriminant: 0,
       status: 'one_real',
@@ -380,9 +475,35 @@ export function solveQuadraticEq(a: number, b: number, c: number): QuadraticSolu
       equationLatex,
       vertexX,
       vertexY,
+      sumOfRoots,
+      productOfRoots,
+      factoredLatex,
+      steps,
+      plainText,
       message: 'دلتا صفر است؛ معادله یک ریشه مضاعف دارد.',
     };
   }
+
+  const complexReal = -b / twoA;
+  const complexImag = Math.sqrt(Math.abs(delta)) / Math.abs(twoA);
+  steps.push(
+    {
+      text: 'چون دلتا منفی است (\u2066Δ < 0\u2069)، معادله در مجموعه اعداد حقیقی (ℝ) هیچ ریشه‌ای ندارد و نمودار سهمی محور x را قطع نمی‌کند.',
+      latex: `\\Delta = ${formatAsciiNum(delta, 2)} < 0 \\implies \\text{بدون ریشه حقیقی}`,
+    },
+    {
+      text: 'در مجموعه اعداد مختلط (ℂ)، دو ریشه مزدوج دارد:',
+      latex: `x = ${formatAsciiNum(complexReal, 2)} \\pm ${formatAsciiNum(complexImag, 2)}i`,
+    },
+  );
+  const plainText = [
+    `حل معادله درجه دوم: ${equationLatex}`,
+    `ضرایب: a=${aStr}, b=${bStr}, c=${cStr}`,
+    `دلتا: Δ = ${formatAsciiNum(delta, 2)} < 0`,
+    `در اعداد حقیقی ریشه ندارد.`,
+    `ریشه‌های مختلط: x = ${formatAsciiNum(complexReal, 2)} ± ${formatAsciiNum(complexImag, 2)}i`,
+    `رأس سهمی: (${formatAsciiNum(vertexX, 2)}, ${formatAsciiNum(vertexY, 2)})`,
+  ].join('\n');
 
   return {
     discriminant: delta,
@@ -391,6 +512,12 @@ export function solveQuadraticEq(a: number, b: number, c: number): QuadraticSolu
     equationLatex,
     vertexX,
     vertexY,
+    sumOfRoots,
+    productOfRoots,
+    complexReal,
+    complexImag,
+    steps,
+    plainText,
     message: 'دلتا منفی است؛ معادله در مجموعه اعداد حقیقی ریشه ندارد.',
   };
 }
