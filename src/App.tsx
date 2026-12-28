@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Menu, Play, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  BookOpen,
+  ClipboardCheck,
+  FileText,
+  FlaskConical,
+  Home,
+  Play,
+  PlayCircle,
+} from 'lucide-react';
 import { FORMULAS, QUIZ_QUESTIONS, TOPICS, VIDEO_LESSONS } from './data/curriculum';
 import { PROBLEM_BANK } from './utils/problemBank';
 import {
@@ -42,7 +51,6 @@ export default function App() {
   const [problemsInitialTopic, setProblemsInitialTopic] = useState<TopicId | 'all'>('identities');
   const [videoLaunch, setVideoLaunch] = useState<{ topic?: TopicId | 'all'; videoId?: string }>({});
   const [quizInitialTopic, setQuizInitialTopic] = useState<TopicId | 'all'>('all');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [answers, setAnswers] = useState<Record<string, number>>(() =>
     typeof window !== 'undefined' ? readJson(STORAGE_QUIZ_KEY, {}) : {},
@@ -71,35 +79,30 @@ export default function App() {
 
   const navigate = (nextRoute: AppRoute) => {
     setRoute(nextRoute);
-    setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const openTopic = (topicId: TopicId) => {
     setActiveTopic(topicId);
     setRoute('topic');
-    setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const openQuizForTopic = (topicId: TopicId | 'all') => {
     setQuizInitialTopic(topicId);
     setRoute('quiz');
-    setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const openProblems = (topicId: TopicId | 'all' = 'identities') => {
     setProblemsInitialTopic(topicId);
     setRoute('problems');
-    setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const openVideos = (opts: { topic?: TopicId | 'all'; videoId?: string } = {}) => {
     setVideoLaunch(opts);
     setRoute('videos');
-    setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -195,52 +198,17 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Zone 3: 1 primary action (desktop) + mobile menu toggle */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Zone 3: 1 primary action */}
+          <div className="flex items-center shrink-0">
             <button
               type="button"
               onClick={() => openTopic('identities')}
-              className="hidden md:inline-flex items-center px-4 py-2 text-xs font-medium text-white bg-sky-700 hover:bg-sky-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center px-3.5 sm:px-4 py-2 text-xs font-medium text-white bg-sky-700 hover:bg-sky-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               شروع یادگیری
             </button>
-
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-label={mobileMenuOpen ? 'بستن منو' : 'باز کردن منو'}
-              aria-expanded={mobileMenuOpen}
-              className="md:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100 cursor-pointer"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
-            </button>
           </div>
         </div>
-
-        {/* Mobile Drawer */}
-        {mobileMenuOpen && (
-          <nav className="md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1" aria-label="منوی موبایل">
-            {[
-              { label: 'صفحه اصلی و فصل‌ها', action: () => navigate('home'), active: route === 'home' },
-              { label: 'آزمایشگاه تعاملی', action: () => openTopic(activeTopic), active: route === 'topic' },
-              { label: 'بانک سوالات و PDF', action: () => openProblems('identities'), active: route === 'problems' },
-              { label: 'ویدیوهای اساتید برتر', action: () => openVideos({ topic: 'all' }), active: route === 'videos' },
-              { label: 'تمرین و آزمون', action: () => openQuizForTopic('all'), active: route === 'quiz' },
-              { label: 'فرمول‌نامه', action: () => navigate('formulas'), active: route === 'formulas' },
-            ].map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                onClick={item.action}
-                className={`w-full text-right px-3 py-2.5 text-sm font-medium rounded-lg cursor-pointer ${
-                  item.active ? 'bg-sky-50 text-sky-800' : 'text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
-        )}
       </header>
 
       {/* Main Content */}
@@ -479,7 +447,7 @@ export default function App() {
       </main>
 
       {/* Quiet Editorial Footer */}
-      <footer className="no-print border-t border-slate-200 bg-white mt-12">
+      <footer className="no-print border-t border-slate-200 bg-white mt-12 pb-20 md:pb-0">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center gap-3">
             <img
@@ -506,6 +474,47 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      {/* Fixed Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="منوی پایین موبایل"
+        className="md:hidden no-print fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.07)] pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="grid grid-cols-6 h-16">
+          {[
+            { id: 'home', label: 'خانه', icon: Home, active: route === 'home', action: () => navigate('home') },
+            { id: 'topic', label: 'آزمایشگاه', icon: FlaskConical, active: route === 'topic', action: () => openTopic(activeTopic) },
+            { id: 'problems', label: 'سوالات', icon: FileText, active: route === 'problems', action: () => openProblems('identities') },
+            { id: 'videos', label: 'ویدیو', icon: PlayCircle, active: route === 'videos', action: () => openVideos({ topic: 'all' }) },
+            { id: 'quiz', label: 'آزمون', icon: ClipboardCheck, active: route === 'quiz', action: () => openQuizForTopic('all') },
+            { id: 'formulas', label: 'فرمول', icon: BookOpen, active: route === 'formulas', action: () => navigate('formulas') },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={item.action}
+                aria-current={item.active ? 'page' : undefined}
+                className={`relative flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+                  item.active ? 'text-sky-700' : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                {item.active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 inset-x-3 h-[2.5px] rounded-b-full bg-sky-700"
+                  />
+                )}
+                <Icon className="w-5 h-5" strokeWidth={item.active ? 2.25 : 1.75} aria-hidden="true" />
+                <span className={`text-[10px] leading-none whitespace-nowrap ${item.active ? 'font-bold' : 'font-medium'}`}>
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }
