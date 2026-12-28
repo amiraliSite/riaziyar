@@ -1,6 +1,6 @@
 import { Code2, GraduationCap } from 'lucide-react';
 
-export const CREATOR_PHOTO = '/assets/aistudio/14023849-7a43-452c-8f02-3184667ae09a_3858ef31.png';
+export const CREATOR_PHOTO = `${import.meta.env.BASE_URL}assets/aistudio/14023849-7a43-452c-8f02-3184667ae09a_3858ef31.png`;
 
 export function CreatorSpotlight() {
   return (
